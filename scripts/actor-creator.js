@@ -94,18 +94,18 @@ export class DaggerheartActorCreator {
       system: {
         difficulty: parsedData.difficulty || 10,
         damageThresholds: {
-          major: Math.max(8, Math.floor(parsedData.difficulty * 0.6)),
-          severe: Math.max(15, Math.floor(parsedData.difficulty * 1.1))
+          major: parsedData.thresholds.major,
+          severe: parsedData.thresholds.severe
         },
         resources: {
           hitPoints: {
             value: 0,
-            max: this._calculateTotalHP(parsedData.hitPoints),
+            max: parsedData.hitPoints || 1,
             isReversed: true
           },
           stress: {
             value: 0,
-            max: parsedData.stress || 3,
+            max: parsedData.stress || 1,
             isReversed: true
           }
         },

@@ -35,7 +35,8 @@ export class StatblockParser {
       experiences: [], // Array for multi-line experiences
       motivesAndTactics: "",
       features: [],
-      hitPoints: { minor: 0, major: 0, severe: 0 },
+      hitPoints: 0,
+      thresholds: { major: 0, severe: 0 },
       stress: 0,
       resistances: [],
       immunities: [],
@@ -455,13 +456,7 @@ export class StatblockParser {
    * Parse HP and Stress values (currently bypassed)
    */
   _parseHPStress(line, result) {
-    // Look for HP values
-    const minorHPMatch = line.match(/MINOR\s+HP[^\d]*(\d+)/i);
-    if (minorHPMatch) {
-      result.hitPoints.minor = parseInt(minorHPMatch[1]);
-      this._debug("Parsed minor HP", { minor: result.hitPoints.minor });
-    }
-    
+    // Look for HP values   
     const majorHPMatch = line.match(/MAJOR\s+HP[^\d]*(\d+)/i);
     if (majorHPMatch) {
       result.hitPoints.major = parseInt(majorHPMatch[1]);
@@ -472,6 +467,12 @@ export class StatblockParser {
     if (severeHPMatch) {
       result.hitPoints.severe = parseInt(severeHPMatch[1]);
       this._debug("Parsed severe HP", { severe: result.hitPoints.severe });
+    }
+
+    const hitPointsMatch = line.match(/HITPOINTS[^\d]*(\d+)/i);
+    if (hitPointsMatch) {
+      result.hitPoints = parseInt(hitPointsMatch[1]);
+      this._debug("Parsed hitpoints", { hitPoints: result.hitPoints });
     }
     
     // Look for Stress values
