@@ -194,7 +194,7 @@ export class StatblockParser {
           }
         }
       } else if (currentSection === "hp_stress") {
-        // Currently bypassing HP parsing as requested
+        this._parseHPStress(line, result)
         this._debug("Skipping HP/Stress parsing", { line });
       }
     }
@@ -291,38 +291,31 @@ export class StatblockParser {
     }
     
     // Attack
-    const attackMatch = line.match(/^Attack:\s*([+-]?\d+)/i);
+    const attackMatch = line.match(/^Attack:\s*([+-]?\d+)\s+([A-Za-z]+)\s+(Melee|Very\s+Close|Close|Far|Very\s+Far)\s+(\d+d\d+(?:[+-]\d+)?)\s+(phy|physical|mag|magical)\s*$/i);
     if (attackMatch) {
-      result.attack = parseInt(attackMatch[1]);
-      this._debug("Parsed attack", { attack: result.attack });
-      return true;
-    }
-    
-    // Attack line (e.g., "Claws: Very Close | 1d12+2 phy")
-    const attackLineMatch = line.match(/^([^:]+):\s*([^|]+)\|\s*(.+)/i);
-    if (attackLineMatch) {
-      const attackName = attackLineMatch[1].trim();
-      const range = attackLineMatch[2].trim();
-      const damageInfo = attackLineMatch[3].trim();
-      
-      // Parse damage (e.g., "1d12+2 phy")
-      const damageMatch = damageInfo.match(/(\d+d\d+)(?:\+(\d+))?\s+(phy|mag|physical|magical)/i);
-      if (damageMatch) {
-        const dice = damageMatch[1];
-        const bonus = damageMatch[2] ? parseInt(damageMatch[2]) : 0;
-        const damageType = damageMatch[3].toLowerCase();
+        result.attack = parseInt(attackMatch[1]);
+        this._debug("Parsed attack", { attack: result.attack });
+
+        // Attack line (e.g., "Claws: Very Close | 1d12+2 phy")
+        const attackName = attackMatch[2].trim();
+        const range = attackMatch[3].trim();
+        
+        // Parse damage (e.g., "1d12+2 phy")
+        const splitDice = attackMatch[4].split("+")
+        const dice = splitDice[0];
+        const bonus = splitDice[1] ? parseInt(splitDice[1]) : 0;
+        const damageType = attackMatch[5].toLowerCase();
         
         result.attackInfo = {
-          name: attackName,
-          range: range,
-          dice: dice,
-          bonus: bonus,
-          damageType: damageType.startsWith('phy') ? 'physical' : 'magical'
+            name: attackName,
+            range: range,
+            dice: dice,
+            bonus: bonus,
+            damageType: damageType.startsWith('phy') ? 'physical' : 'magical'
         };
         
         this._debug("Parsed attack line", result.attackInfo);
         return true;
-      }
     }
     
     // Experience (inline format) - Note: multi-line experience is handled in main parsing loop
@@ -359,7 +352,7 @@ export class StatblockParser {
    */
   _parseFeatureHeader(line) {
     // Pattern: "Feature Name - Action/Passive/Reaction"
-    const match = line.match(/^(.+?)\s*-\s*(Action|Passive|Reaction)\s*$/i);
+    const match = line.match(/^(.+?)\s*[-–]\s*(Action|Passive|Reaction)\s*$/i);
     if (match) {
       const name = match[1].trim();
       const type = match[2].toLowerCase();
@@ -458,19 +451,20 @@ export class StatblockParser {
   _parseHPStress(line, result) {
     // Look for HP values   
     const majorHPMatch = line.match(/MAJOR\s+HP[^\d]*(\d+)/i);
+    const severeHPMatch = line.match(/SEVERE\s+HP[^\d]*(\d+)/i);
+    const hitPointsMatch = line.match(/HP[^\d]*(\d+)/i);
+    console.log(majorHPMatch);
     if (majorHPMatch) {
-      result.hitPoints.major = parseInt(majorHPMatch[1]);
+      result.thresholds.major = parseInt(majorHPMatch[1]);
       this._debug("Parsed major HP", { major: result.hitPoints.major });
     }
     
-    const severeHPMatch = line.match(/SEVERE\s+HP[^\d]*(\d+)/i);
     if (severeHPMatch) {
-      result.hitPoints.severe = parseInt(severeHPMatch[1]);
+      result.thresholds.severe = parseInt(severeHPMatch[1]);
       this._debug("Parsed severe HP", { severe: result.hitPoints.severe });
     }
 
-    const hitPointsMatch = line.match(/HITPOINTS[^\d]*(\d+)/i);
-    if (hitPointsMatch) {
+    else if (hitPointsMatch) {
       result.hitPoints = parseInt(hitPointsMatch[1]);
       this._debug("Parsed hitpoints", { hitPoints: result.hitPoints });
     }
