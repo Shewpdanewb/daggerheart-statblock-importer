@@ -482,3 +482,4 @@ export class TestStatblockParser {
 }
 
 let dinges = "hallo";
+let danges = "joe";
